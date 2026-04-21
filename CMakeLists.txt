@@ -1,0 +1,68 @@
+cmake_minimum_required(VERSION 3.16)
+project(sdrLessons LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+set(THIRD_PARTY_DIR ${PROJECT_SOURCE_DIR}/thirdparty)
+set(SRC_DIR ${PROJECT_SOURCE_DIR}/src)
+set(INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include)
+set(INCLUDE_LIB_DIR ${PROJECT_SOURCE_DIR}/lib)
+set(EXAMPLES_DIR ${PROJECT_SOURCE_DIR}/examples)
+
+# RF frontend driver
+find_package(SoapySDR REQUIRED)
+
+# SDL2
+find_package(SDL2 REQUIRED)
+include_directories(${SDL2_INCLUDE_DIRS})
+
+# OpenGL/GLEW
+find_package(OpenGL REQUIRED)
+find_package(GLEW REQUIRED)
+
+# FFTW3
+find_path(FFTW3_INCLUDE_DIR fftw3.h REQUIRED)
+
+include_directories(${INCLUDE_DIR})
+include_directories(${INCLUDE_DIR}/ui)
+include_directories(${INCLUDE_LIB_DIR})
+include_directories(${FFTW3_INCLUDE_DIR})
+
+
+# ImGui
+add_library(imgui STATIC
+    ${THIRD_PARTY_DIR}/imgui/imgui.cpp
+    ${THIRD_PARTY_DIR}/imgui/imgui_draw.cpp
+    ${THIRD_PARTY_DIR}/imgui/imgui_demo.cpp
+    ${THIRD_PARTY_DIR}/imgui/imgui_tables.cpp
+    ${THIRD_PARTY_DIR}/imgui/imgui_widgets.cpp
+    ${THIRD_PARTY_DIR}/imgui/backends/imgui_impl_sdl2.cpp
+    ${THIRD_PARTY_DIR}/imgui/backends/imgui_impl_opengl3.cpp
+)
+target_include_directories(imgui PUBLIC ${THIRD_PARTY_DIR}/imgui)
+target_compile_options(imgui PRIVATE -fPIC)
+
+# ImPlot
+add_library(implot STATIC
+    ${THIRD_PARTY_DIR}/implot/implot.cpp
+    ${THIRD_PARTY_DIR}/implot/implot_demo.cpp
+    ${THIRD_PARTY_DIR}/implot/implot_items.cpp
+)
+target_include_directories(implot PUBLIC ${THIRD_PARTY_DIR}/implot)
+target_link_libraries(implot PRIVATE imgui)
+target_compile_options(implot PRIVATE -fPIC)
+
+# Добавляем директорию lib с нашими функциями обработки сигнала
+add_subdirectory(./lib)
+
+set(SOURCES ${SRC_DIR}/main.cpp
+            ${SRC_DIR}/pluto_sdr_lib.cpp
+            ${SRC_DIR}/ui/pluto_ui.cpp)
+
+add_executable(main ${SOURCES})
+target_link_libraries(main PRIVATE imgui implot ${SDL2_LIBRARIES} ${OPENGL_LIBRARIES} ${GLEW_LIBRARIES} ${SoapySDR_LIBRARIES} mylib fftw3)
+
+enable_testing()
+add_subdirectory(./tests)
